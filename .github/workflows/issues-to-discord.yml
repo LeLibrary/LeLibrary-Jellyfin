@@ -22,9 +22,12 @@ jobs:
           NUMBER: ${{ github.event.issue.number }}
           TITLE: ${{ github.event.issue.title }}
           AUTHOR: ${{ github.event.issue.user.login }}
+          AUTHOR_URL: ${{ github.event.issue.user.html_url }}
+          AUTHOR_AVATAR: ${{ github.event.issue.user.avatar_url }}
           URL: ${{ github.event.issue.html_url }}
           BODY: ${{ github.event.issue.body }}
           LABELS: ${{ join(github.event.issue.labels.*.name, ', ') }}
+          CREATED: ${{ github.event.issue.created_at }}
         run: |
           if [ -z "$WEBHOOK" ]; then
             echo "DISCORD_ISSUES_WEBHOOK is not set; nothing to post."
@@ -36,31 +39,50 @@ jobs:
           def env(name):
               return (os.environ.get(name) or '').strip()
 
+          def truncate(text, limit):
+              text = text or ''
+              return text if len(text) <= limit else text[: limit - 1] + '…'
+
+          # The same shape as the commit notifier: author avatar, a linked
+          # title, inline fields and a footer naming who did it.
+          BLUE = 0x5865F2
+
           repo = env('REPO')
           number = env('NUMBER')
           title = env('TITLE')
           author = env('AUTHOR')
+          author_url = env('AUTHOR_URL')
+          avatar = env('AUTHOR_AVATAR')
           url = env('URL')
           labels = env('LABELS')
-          body = env('BODY')
-
-          excerpt = body[:900].rstrip()
-          if len(body) > 900:
-              excerpt += '…'
+          created = env('CREATED')
+          body = env('BODY').strip()
 
           embed = {
-              'title': f'#{number} {title}'[:256],
+              'title': truncate(f'#{number} {title}', 256),
               'url': url,
-              'description': excerpt or '(no description)',
-              'author': {'name': author},
-              'footer': {'text': repo},
+              'description': truncate(body, 900) or 'No description.',
+              'color': BLUE,
+              'fields': [
+                  {'name': 'Repository', 'value': f'[{repo}](https://github.com/{repo})', 'inline': True},
+                  {'name': 'Labels', 'value': truncate(labels, 1024) or '—', 'inline': True},
+                  {'name': 'Author', 'value': f'[{author}]({author_url})' if author_url else author, 'inline': True},
+                  {'name': 'Issue', 'value': f'[View #{number} on GitHub]({url})', 'inline': False},
+              ],
+              'footer': {'text': truncate(f'Opened by {author}', 2048)},
           }
-          if labels:
-              embed['fields'] = [{'name': 'Labels', 'value': labels[:1024], 'inline': True}]
+          if author and avatar:
+              embed['author'] = {'name': truncate(author, 256), 'icon_url': avatar}
+              if author_url:
+                  embed['author']['url'] = author_url
+          if created:
+              embed['timestamp'] = created
 
           payload = {
-              'username': 'LeLibrary issues',
+              'username': 'LeLibrary Issues',
               'embeds': [embed],
+              # A report can never ping @everyone or a role.
+              'allowed_mentions': {'parse': []},
           }
 
           request = urllib.request.Request(
