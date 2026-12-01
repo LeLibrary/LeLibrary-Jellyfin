@@ -44,3 +44,17 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: artifacts/standalone-repo
+
+  # The build job uploads the repository as a Pages artifact; without this job
+  # nothing deploys it and the manifest on Pages keeps pointing at the previous
+  # release, so no Jellyfin ever sees the update.
+  pages:
+    name: Publish the manifest
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
