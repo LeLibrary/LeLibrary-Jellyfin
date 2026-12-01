@@ -1,0 +1,62 @@
+name: Bug report
+description: Something in one of the plugins did not work the way it should.
+title: "[Bug]: "
+labels:
+  - bug
+# Every issue filed from this form lands on the maintainer. The workflow in
+# assign-issues.yml covers issues that skip the form.
+assignees:
+  - leleasley
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Remove API keys, tokens and personal links from anything you paste here: this is a public repository.
+
+  - type: input
+    id: plugin
+    attributes:
+      label: Plugin and version
+      description: The plugin name and version from Dashboard, Plugins (for example LeLibrary TB 0.0.4).
+      placeholder: LeLibrary TB 0.0.4
+    validations:
+      required: true
+
+  - type: input
+    id: jellyfin
+    attributes:
+      label: Jellyfin version and how it runs
+      description: Dashboard, General shows the version. Say whether it is Docker, native or something else.
+      placeholder: 12.4.0, official Docker image on Linux
+    validations:
+      required: true
+
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Provider
+      options:
+        - TorBox
+        - Real-Debrid
+        - AllDebrid
+        - Premiumize
+        - Not provider-specific
+    validations:
+      required: true
+
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The relevant lines from Dashboard, Logs, with keys and tokens removed.
+      render: text
+    validations:
+      required: false
