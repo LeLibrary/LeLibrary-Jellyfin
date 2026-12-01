@@ -1,7 +1,7 @@
 name: Post new issues to Discord
 
-# A new issue becomes a post in the Discord issues forum. The webhook lives in
-# the DISCORD_ISSUES_WEBHOOK secret; without it this workflow exits without
+# A new issue becomes a message in the Discord issues channel. The webhook lives
+# in the DISCORD_ISSUES_WEBHOOK secret; without it this workflow exits without
 # doing anything, so it is safe to keep in place before the secret exists.
 on:
   issues:
@@ -59,9 +59,6 @@ jobs:
               embed['fields'] = [{'name': 'Labels', 'value': labels[:1024], 'inline': True}]
 
           payload = {
-              # A forum channel takes the post's name here; without it the
-              # webhook is refused. Truncated because Discord allows 100.
-              'thread_name': f"{repo.split('/')[-1]} #{number}: {title}"[:100],
               'username': 'LeLibrary issues',
               'embeds': [embed],
           }
@@ -75,8 +72,7 @@ jobs:
               with urllib.request.urlopen(request, timeout=20) as response:
                   print(response.status, json.loads(response.read() or b'{}').get('id', ''))
           except urllib.error.HTTPError as error:
-              # A forum that requires a tag refuses a post without one. Say so
-              # in the log rather than failing the workflow silently.
+              # Say why in the log rather than failing the workflow silently.
               print(error.status, error.read().decode('utf-8', 'replace'))
               raise
           PY
