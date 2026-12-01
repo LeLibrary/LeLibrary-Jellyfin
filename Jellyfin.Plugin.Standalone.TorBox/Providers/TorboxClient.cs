@@ -275,14 +275,14 @@ public sealed class TorboxClient : IDebridClient
                     continue;
                 }
             }
-            // TorBox can return files: null while a download is still being
-            // checked or finalized. Keep its id in the pagination snapshot,
-            // but do not expose an unplayable item or fail the whole account.
+            // A download that is not present is unplayable, whatever TorBox
+            // calls its state: it can be caching, errored, out of seeds or
+            // something the API has not documented. Keep its id in the
+            // pagination snapshot, expose nothing, and let the rest of the
+            // listing through. Keying this on a list of state strings threw
+            // the whole account away as soon as TorBox said "incomplete".
             if (torrent.TryGetProperty("download_present", out var present)
-                && present.ValueKind == JsonValueKind.False
-                && torrent.TryGetProperty("download_state", out var state)
-                && state.ValueKind == JsonValueKind.String
-                && IsPendingState(state.GetString()))
+                && present.ValueKind == JsonValueKind.False)
             {
                 result.Add((torrentId, null, files));
                 continue;
@@ -323,11 +323,6 @@ public sealed class TorboxClient : IDebridClient
 
         return result;
     }
-
-    private static bool IsPendingState(string? value)
-        => value?.Trim().ToLowerInvariant() is "checking" or "checkingresumedata" or "downloading"
-            or "metadl" or "processing" or "uploading" or "uploading (no peers)"
-            or "stalled" or "stalled (no seeds)" or "stalleddl" or "paused";
 
     private static bool TryLong(JsonElement element, out long value)
     {

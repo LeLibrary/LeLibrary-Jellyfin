@@ -133,6 +133,56 @@ public class TorboxClientTests
         Assert.Equal("torbox:2:3", Assert.Single(listing.Files).Key);
     }
 
+    // Issue #1: TorBox also answers download_state values that were never on the
+    // pending list ("incomplete", and whatever else it invents). A torrent that
+    // is not present is unplayable by definition, so one of them must never
+    // discard the whole listing.
+    [Theory]
+    [InlineData("\"download_state\":\"incomplete\",")]
+    [InlineData("\"download_state\":\"errored\",")]
+    [InlineData("\"download_state\":\"dead\",")]
+    [InlineData("")]
+    [InlineData("\"download_state\":null,")]
+    public async Task ATorrentThatIsNotPresentIsSkippedWhateverItsStateSays(string state)
+    {
+        var handler = new StubHandler()
+            .Json(r => r.RequestUri!.Query.Contains("offset=0"),
+                $$"""{"success":true,"data":[{ {{state}} "id":1,"download_present":false,"files":null},{"id":2,"files":[{"id":3,"name":"Movie.mkv","size":123}]}]}""")
+            .Json(_ => true, """{"success":true,"data":[]}""");
+        var listing = await Client(handler).ListLibraryAsync(CancellationToken.None);
+        Assert.True(listing.IsHealthy);
+        Assert.Equal("torbox:2:3", Assert.Single(listing.Files).Key);
+    }
+
+    [Fact]
+    public async Task AListingWhereNothingIsPlayableIsStillHealthyAndEmpty()
+    {
+        // Every torrent is still caching. That is not a broken listing: the
+        // library is empty because nothing can play yet.
+        var handler = new StubHandler()
+            .Json(r => r.RequestUri!.Query.Contains("offset=0"),
+                """{"success":true,"data":[{"id":1,"download_state":"incomplete","download_present":false,"files":null}]}""")
+            .Json(_ => true, """{"success":true,"data":[]}""");
+        var listing = await Client(handler).ListLibraryAsync(CancellationToken.None);
+        Assert.True(listing.IsHealthy);
+        Assert.Empty(listing.Files);
+    }
+
+    [Fact]
+    public async Task ATorrentThatClaimsToBePresentButHasNoFilesStillFailsTheListing()
+    {
+        // The narrow rule only excuses a torrent that says it is not present.
+        // "Present" with no files is a protocol contradiction, and a listing
+        // that cannot be trusted must say so rather than quietly shrink.
+        var handler = new StubHandler()
+            .Json(r => r.RequestUri!.Query.Contains("offset=0"),
+                """{"success":true,"data":[{"id":1,"download_present":true,"files":null}]}""")
+            .Json(_ => true, """{"success":true,"data":[]}""");
+        var listing = await Client(handler).ListLibraryAsync(CancellationToken.None);
+        Assert.False(listing.IsHealthy);
+        Assert.Empty(listing.Files);
+    }
+
     [Fact]
     public async Task SelectedFamiliesUseDistinctKeysEvenWhenIdsOverlap()
     {
