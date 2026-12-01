@@ -46,6 +46,11 @@
                     </select>
                 </div>
 
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="removeMissingItems" /> Remove items missing from my provider</label>
+                    <div class="fieldDescription">Off by default. When enabled, a successful complete listing with no unclassified files can remove this plugin's missing Jellyfin entries. Failed or incomplete listings never remove entries. Removing an item also removes its Jellyfin watch state.</div>
+                </div>
+
                 <div class="editPageFooter" style="display:flex;gap:1em;flex-wrap:wrap;align-items:center;">
                     <button is="emby-button" type="submit" class="raised button-submit emby-button">
                         <span>Save</span>
@@ -74,6 +79,7 @@
                     form.querySelector('#debridApiKey').value = config.DebridApiKey || '';
                     form.querySelector('#serverUrl').value = config.ServerUrl || '';
                     form.querySelector('#syncHours').value = String(config.SyncHours || 6);
+                    form.querySelector('#removeMissingItems').checked = !!config.RemoveMissingItems;
                 });
             }
 
@@ -83,6 +89,7 @@
                     config.DebridApiKey = form.querySelector('#debridApiKey').value;
                     config.ServerUrl = form.querySelector('#serverUrl').value;
                     config.SyncHours = parseInt(form.querySelector('#syncHours').value, 10);
+                    config.RemoveMissingItems = form.querySelector('#removeMissingItems').checked;
                     return ApiClient.updatePluginConfiguration(pluginId, config);
                 }).then(function (result) {
                     Dashboard.processPluginConfigurationUpdateResult(result);

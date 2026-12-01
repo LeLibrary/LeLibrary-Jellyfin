@@ -1,4 +1,4 @@
-name: Standalone release
+name: Provider plugin release
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Test and package standalone plugins
+    name: Test and package provider plugins
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,7 +22,7 @@ jobs:
           dotnet-version: 10.0.x
       - name: Test
         run: dotnet test -c Release --nologo
-      - name: Preserve the existing repository and build the standalone packages
+      - name: Preserve the existing repository and build the provider packages
         env:
           STANDALONE_REPO_RELEASE: '1'
           STANDALONE_REPO_BASE: https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}
@@ -38,7 +38,7 @@ jobs:
         with:
           name: LeLibrary provider plugins ${{ github.ref_name }}
           prerelease: false
-          body_path: STANDALONE-RELEASE-NOTES.md
+          body_path: PROVIDER-RELEASE-NOTES.md
           files: artifacts/standalone-repo/*.zip
       - name: Upload repository
         uses: actions/upload-pages-artifact@v3

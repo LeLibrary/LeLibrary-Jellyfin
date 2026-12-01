@@ -27,7 +27,7 @@ public sealed class StandaloneSync
     public StandaloneSync(DebridClientFactory clients, VirtualLibrary library, IApplicationPaths paths, IServerApplicationHost host, ILibraryManager manager)
     { _clients = clients; _library = library; _paths = paths; _host = host; _manager = manager; }
 
-    /// <summary>Syncs a validated listing without removing existing items.</summary>
+    /// <summary>Syncs a validated provider listing; removals remain opt-in.</summary>
     public async Task<SyncOutcome> RunAsync(PluginConfiguration configuration, CancellationToken cancellationToken)
     {
         await _syncGate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -42,12 +42,18 @@ public sealed class StandaloneSync
         if (provider is null) return new(false, "AllDebrid is not configured.", null);
         var listing = await provider.ListLibraryAsync(cancellationToken).ConfigureAwait(false);
         if (!listing.IsHealthy) return new(false, listing.Error ?? "AllDebrid listing failed.", null);
-        var (plan, _) = new LocalPlanBuilder(_manager.ParseName).Build(provider.Provider, listing.Files);
+        var (plan, unclassifiedFiles) = new LocalPlanBuilder(_manager.ParseName).Build(provider.Provider, listing.Files);
         var desired = VirtualItemFactory.Build(plan, StandaloneSync.FileNamesByKey(listing.Files));
+        if (unclassifiedFiles > 0)
+        {
+            desired = desired with { Skipped = desired.Skipped + unclassifiedFiles };
+        }
         var (movies, shows) = await _library.EnsureLibrariesAsync(Path.Combine(_paths.DataPath, "standalone-alldebrid"), "LeLibrary AD", cancellationToken).ConfigureAwait(false);
         if (movies is null || shows is null) return new(false, "The Jellyfin libraries could not be created.", null);
         var baseUrl = string.IsNullOrWhiteSpace(configuration.ServerUrl) ? _host.GetApiUrlForLocalAccess() : configuration.ServerUrl.Trim();
-        var result = await _library.ApplyAsync(desired, movies, shows, baseUrl, false, cancellationToken).ConfigureAwait(false);
+        // Preserve existing rows if this version could not classify any listed file.
+        var allowRemovals = configuration.RemoveMissingItems && desired.Skipped == 0;
+        var result = await _library.ApplyAsync(desired, movies, shows, baseUrl, allowRemovals, cancellationToken).ConfigureAwait(false);
         return new(true, null, result);
     }
 

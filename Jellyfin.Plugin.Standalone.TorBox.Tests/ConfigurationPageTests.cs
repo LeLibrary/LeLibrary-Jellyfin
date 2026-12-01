@@ -37,6 +37,27 @@ public class ConfigurationPageTests
             Assert.NotEmpty(rootId);
             Assert.True(pageElements.Add(rootId), $"Duplicate configuration page element: {rootId}");
             Assert.Contains($"document.querySelector('#{rootId}')", html, StringComparison.Ordinal);
+            Assert.Contains("Remove items missing from my provider", html, StringComparison.Ordinal);
+            Assert.Contains("config.RemoveMissingItems = form.querySelector('#removeMissingItems').checked", html, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void MissingItemCleanupIsDisabledByDefaultForEveryProvider()
+    {
+        var configurations = new object[]
+        {
+            new Jellyfin.Plugin.Standalone.TorBox.Configuration.PluginConfiguration(),
+            new Jellyfin.Plugin.Standalone.RealDebrid.Configuration.PluginConfiguration(),
+            new Jellyfin.Plugin.Standalone.AllDebrid.Configuration.PluginConfiguration(),
+            new Jellyfin.Plugin.Standalone.Premiumize.Configuration.PluginConfiguration(),
+        };
+
+        foreach (var configuration in configurations)
+        {
+            var setting = configuration.GetType().GetProperty("RemoveMissingItems");
+            Assert.NotNull(setting);
+            Assert.False((bool)setting.GetValue(configuration)!);
         }
     }
 }

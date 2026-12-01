@@ -1,4 +1,4 @@
-# Standalone provider plugins: DEV status
+# Provider plugin DEV status
 
 The four projects under `Jellyfin.Plugin.Standalone.*` are independent
 Jellyfin plugins. Each has its own provider client, settings, library, playback
@@ -7,7 +7,7 @@ backend, metadata or artwork service. Jellyfin's configured metadata and image
 providers perform identification and artwork retrieval.
 
 The local `scripts/standalone-repo.sh` manifest targets Jellyfin 12.4 and is
-for isolated testing. The standalone release workflow publishes all four
+for isolated testing. The provider plugin release workflow publishes all four
 plugins while preserving the separately maintained legacy plugin.
 
 ## DEV validation
@@ -34,8 +34,7 @@ plugins while preserving the separately maintained legacy plugin.
 
 These are mock-based integration checks, not proof of behavior with live
 accounts, all release naming formats, complete season packs or every Jellyfin
-client. The plugins currently perform additive synchronization; safe cleanup and
-non-destructive migration from existing libraries are not complete. Live
+client. Synchronization is additive by default. Optional provider-owned cleanup is available after a complete successful listing; it remains off by default. Non-destructive migration from existing libraries is not complete. Live
 provider testing, large-library measurements with current code, rate-limit
 recovery and broader metadata retry resilience remain outstanding.
 
@@ -46,6 +45,6 @@ successful live login, a real library or playback.
 
 ## Provider-specific behavior
 
-Provider listing, caching and playback behavior differ. Each standalone
+Provider listing, caching and playback behavior differ. Each provider
 plugin communicates directly with its provider and uses Jellyfin's own
 integration without requiring an external mount.

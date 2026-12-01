@@ -21,6 +21,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// </summary>
     public string DebridApiKey { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets whether a complete provider listing may remove missing Jellyfin items.</summary>
+    public bool RemoveMissingItems { get; set; }
+
     /// <summary>
     /// Gets or sets the URL players should use for this server. Empty means the
     /// address Jellyfin reports for itself, which in Docker is the container's

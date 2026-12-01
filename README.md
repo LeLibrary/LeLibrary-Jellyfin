@@ -12,9 +12,7 @@ In the plugin catalog, these are named **LeLibrary TB**, **LeLibrary RD**,
 
 The provider plugins require **Jellyfin 12.4 or newer**. They have been
 exercised in DEV with mocked provider APIs; live provider accounts have not
-been tested. Synchronization currently adds and updates entries but does not
-remove old ones, and migration from the older LeLibrary-connected plugin has not
-been implemented.
+been tested. Synchronization adds and updates entries by default. Each provider has an optional, off-by-default setting to remove missing Jellyfin entries after a complete successful listing with no unclassified files. Removing an item also removes its Jellyfin watch state. Migration from the older LeLibrary-connected plugin has not been implemented.
 
 ## Install and configure
 
@@ -51,5 +49,5 @@ scripts/standalone-repo.sh
 ```
 
 The script creates a local development repository. See
-[STANDALONE-DEV.md](STANDALONE-DEV.md) for test evidence and release limitations.
+[PROVIDER-DEV.md](PROVIDER-DEV.md) for test evidence and release limitations.
 The project is licensed under [GPL-3.0-only](LICENSE).

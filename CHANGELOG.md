@@ -53,3 +53,12 @@
 
 This release is for the existing LeLibrary-connected plugin. The separate
 provider plugins are still under development.
+
+## Provider plugins 0.0.4 / Real-Debrid 0.0.5
+
+- Add a separate, off-by-default setting to each provider plugin for removing
+  items no longer present at the provider.
+- Keep the existing Jellyfin library unchanged after unhealthy/partial provider
+  responses or when any returned entry could not be classified.
+- Update repository guidance and developer documentation to reflect the direct
+  provider architecture and separate legacy plugin release track.
