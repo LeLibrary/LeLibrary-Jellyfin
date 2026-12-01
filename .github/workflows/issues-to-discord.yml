@@ -1,0 +1,82 @@
+name: Post new issues to Discord
+
+# A new issue becomes a post in the Discord issues forum. The webhook lives in
+# the DISCORD_ISSUES_WEBHOOK secret; without it this workflow exits without
+# doing anything, so it is safe to keep in place before the secret exists.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: read
+
+jobs:
+  post:
+    name: Post the issue
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post the issue
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_ISSUES_WEBHOOK }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          TITLE: ${{ github.event.issue.title }}
+          AUTHOR: ${{ github.event.issue.user.login }}
+          URL: ${{ github.event.issue.html_url }}
+          BODY: ${{ github.event.issue.body }}
+          LABELS: ${{ join(github.event.issue.labels.*.name, ', ') }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "DISCORD_ISSUES_WEBHOOK is not set; nothing to post."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import json, os, urllib.error, urllib.request
+
+          def env(name):
+              return (os.environ.get(name) or '').strip()
+
+          repo = env('REPO')
+          number = env('NUMBER')
+          title = env('TITLE')
+          author = env('AUTHOR')
+          url = env('URL')
+          labels = env('LABELS')
+          body = env('BODY')
+
+          excerpt = body[:900].rstrip()
+          if len(body) > 900:
+              excerpt += '…'
+
+          embed = {
+              'title': f'#{number} {title}'[:256],
+              'url': url,
+              'description': excerpt or '(no description)',
+              'author': {'name': author},
+              'footer': {'text': repo},
+          }
+          if labels:
+              embed['fields'] = [{'name': 'Labels', 'value': labels[:1024], 'inline': True}]
+
+          payload = {
+              # A forum channel takes the post's name here; without it the
+              # webhook is refused. Truncated because Discord allows 100.
+              'thread_name': f"{repo.split('/')[-1]} #{number}: {title}"[:100],
+              'username': 'LeLibrary issues',
+              'embeds': [embed],
+          }
+
+          request = urllib.request.Request(
+              env('WEBHOOK') + '?wait=true',
+              data=json.dumps(payload).encode('utf-8'),
+              headers={'Content-Type': 'application/json', 'User-Agent': 'LeLibrary issue feed'},
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  print(response.status, json.loads(response.read() or b'{}').get('id', ''))
+          except urllib.error.HTTPError as error:
+              # A forum that requires a tag refuses a post without one. Say so
+              # in the log rather than failing the workflow silently.
+              print(error.status, error.read().decode('utf-8', 'replace'))
+              raise
+          PY
